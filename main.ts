@@ -18,7 +18,6 @@ function title () {
         pressA = true
         music.play(music.createSong(assets.song`TITLE2`), music.PlaybackMode.LoopingInBackground)
     })
-    level = 1
     fallHit = false
     scene.setBackgroundColor(8)
     tiles.setCurrentTilemap(tilemap`cutsceneLevel`)
@@ -562,6 +561,7 @@ function Start (level: number) {
         sprites.setDataNumber(groundbug, "direction", -1)
         groundbug.vx = -20
         groundbug.ay = 400
+        sprites.setDataBoolean(groundbug, "buggerMoveable", true)
         tiles.placeOnTile(groundbug, grounders)
         tiles.setTileAt(grounders, assets.tile`transparency16`)
     }
@@ -976,17 +976,17 @@ game.onUpdate(function () {
         }
     }
     for (let buggerBehaviour of sprites.allOfKind(SpriteKind.Enemy)) {
-        if ((!(tiles.tileAtLocationIsWall(tiles.getTileLocation(buggerBehaviour.tilemapLocation().column - 1, buggerBehaviour.tilemapLocation().row + 1))) || tiles.tileAtLocationIsWall(tiles.getTileLocation(buggerBehaviour.tilemapLocation().column - 1, buggerBehaviour.tilemapLocation().row))) && sprites.readDataNumber(buggerBehaviour, "direction") == -1) {
-            buggerBehaviour.vx = 20
-            sprites.setDataNumber(buggerBehaviour, "direction", 1)
-        } else if ((!(tiles.tileAtLocationIsWall(tiles.getTileLocation(buggerBehaviour.tilemapLocation().column + 1, buggerBehaviour.tilemapLocation().row + 1))) || tiles.tileAtLocationIsWall(tiles.getTileLocation(buggerBehaviour.tilemapLocation().column + 1, buggerBehaviour.tilemapLocation().row))) && sprites.readDataNumber(buggerBehaviour, "direction") == 1) {
-            buggerBehaviour.vx = -20
-            sprites.setDataNumber(buggerBehaviour, "direction", -1)
-        } else if ((!(tiles.tileAtLocationIsWall(tiles.getTileLocation(buggerBehaviour.tilemapLocation().column - 1, buggerBehaviour.tilemapLocation().row + 1))) || tiles.tileAtLocationIsWall(tiles.getTileLocation(buggerBehaviour.tilemapLocation().column - 1, buggerBehaviour.tilemapLocation().row))) && (!(tiles.tileAtLocationIsWall(tiles.getTileLocation(buggerBehaviour.tilemapLocation().column + 1, buggerBehaviour.tilemapLocation().row + 1))) || tiles.tileAtLocationIsWall(tiles.getTileLocation(buggerBehaviour.tilemapLocation().column + 1, buggerBehaviour.tilemapLocation().row)))) {
-            if (buggerBehaviour.vy == 0) {
-                sprites.setDataNumber(buggerBehaviour, "direction", sprites.readDataNumber(buggerBehaviour, "direction") * -1)
-                buggerBehaviour.vx = sprites.readDataNumber(buggerBehaviour, "direction") * 20
-                buggerBehaviour.vy = -200
+        if (sprites.readDataBoolean(buggerBehaviour, "buggerMoveable")) {
+            if ((!(tiles.tileAtLocationIsWall(tiles.getTileLocation(buggerBehaviour.tilemapLocation().column - 1, buggerBehaviour.tilemapLocation().row + 1))) || tiles.tileAtLocationIsWall(tiles.getTileLocation(buggerBehaviour.tilemapLocation().column - 1, buggerBehaviour.tilemapLocation().row))) && sprites.readDataNumber(buggerBehaviour, "direction") == -1) {
+                buggerBehaviour.vx = 30
+                sprites.setDataNumber(buggerBehaviour, "direction", 1)
+            } else if ((!(tiles.tileAtLocationIsWall(tiles.getTileLocation(buggerBehaviour.tilemapLocation().column + 1, buggerBehaviour.tilemapLocation().row + 1))) || tiles.tileAtLocationIsWall(tiles.getTileLocation(buggerBehaviour.tilemapLocation().column + 1, buggerBehaviour.tilemapLocation().row))) && sprites.readDataNumber(buggerBehaviour, "direction") == 1) {
+                buggerBehaviour.vx = -30
+                sprites.setDataNumber(buggerBehaviour, "direction", -1)
+            }
+        } else {
+            if (buggerBehaviour.isHittingTile(CollisionDirection.Bottom)) {
+                sprites.setDataBoolean(buggerBehaviour, "buggerMoveable", true)
             }
         }
     }
@@ -1016,5 +1016,21 @@ game.onUpdate(function () {
             textSprite2.setPosition(scene.cameraProperty(CameraProperty.X) - 91, scene.cameraProperty(CameraProperty.Y) - 74)
         }
         textSprite2.setFlag(SpriteFlag.Ghost, true)
+    }
+})
+game.onUpdateInterval(250, function () {
+    for (let buggerXPos of sprites.allOfKind(SpriteKind.Enemy)) {
+        if (sprites.readDataNumber(buggerXPos, "buggerX") == buggerXPos.x) {
+            sprites.setDataNumber(buggerXPos, "buggerX", 0)
+            if (buggerXPos.vy == 0) {
+                sprites.setDataNumber(buggerXPos, "direction", sprites.readDataNumber(buggerXPos, "direction") * -1)
+                buggerXPos.vx = sprites.readDataNumber(buggerXPos, "direction") * 120
+                buggerXPos.vy = -200
+                timer.after(50, function () {
+                    sprites.setDataBoolean(buggerXPos, "buggerMoveable", false)
+                })
+            }
+        }
+        sprites.setDataNumber(buggerXPos, "buggerX", buggerXPos.x)
     }
 })
