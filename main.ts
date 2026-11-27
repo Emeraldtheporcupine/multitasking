@@ -52,7 +52,7 @@ function title () {
                 timer.after(800, function () {
                     animation.runImageAnimation(
                     cutscenePlayer,
-                    assets.animation`Cutscene_LookUp`,
+                    assets.animation`Player_LookUp`,
                     50,
                     false
                     )
@@ -259,7 +259,7 @@ scene.onHitWall(SpriteKind.showCutscene, function (sprite, location) {
             timer.after(1000, function () {
                 animation.runImageAnimation(
                 sprite,
-                assets.animation`Cutscene_LookUp`,
+                assets.animation`Player_LookUp`,
                 50,
                 false
                 )
@@ -352,8 +352,12 @@ function setupAnim () {
     crouchLeft = createFlipped(assets.animation`Player_Crouch`)
     revRight = assets.animation`Player_RevDash`
     revLeft = createFlipped(assets.animation`Player_RevDash`)
+    LookRight = assets.animation`Player_LookUp`
+    LookLeft = createFlipped(assets.animation`Player_LookUp`)
     crawlerRight = assets.animation`Crawler`
     crawlerLeft = createFlipped(assets.animation`Crawler`)
+    crawlerRightIced = assets.animation`CrawlerIced`
+    crawlerLeftIced = createFlipped(assets.animation`CrawlerIced`)
     characterAnimations.loopFrames(
     playerCharacter,
     idleRight,
@@ -450,19 +454,46 @@ function setupAnim () {
     100,
     characterAnimations.rule(Predicate.MovingDown, Predicate.FacingLeft)
     )
+    characterAnimations.runFrames(
+    playerCharacter,
+    LookRight,
+    50,
+    characterAnimations.rule(Predicate.NotMoving, Predicate.FacingUp, Predicate.FacingRight)
+    )
+    characterAnimations.runFrames(
+    playerCharacter,
+    LookLeft,
+    50,
+    characterAnimations.rule(Predicate.NotMoving, Predicate.FacingUp, Predicate.FacingLeft)
+    )
     for (let groundBuggers of sprites.allOfKind(SpriteKind.Enemy)) {
-        characterAnimations.loopFrames(
-        groundBuggers,
-        crawlerRight,
-        50,
-        characterAnimations.rule(Predicate.MovingRight)
-        )
-        characterAnimations.loopFrames(
-        groundBuggers,
-        crawlerLeft,
-        50,
-        characterAnimations.rule(Predicate.MovingLeft)
-        )
+        if (level == 2) {
+            characterAnimations.loopFrames(
+            groundBuggers,
+            crawlerRightIced,
+            50,
+            characterAnimations.rule(Predicate.MovingRight)
+            )
+            characterAnimations.loopFrames(
+            groundBuggers,
+            crawlerLeftIced,
+            50,
+            characterAnimations.rule(Predicate.MovingLeft)
+            )
+        } else {
+            characterAnimations.loopFrames(
+            groundBuggers,
+            crawlerRight,
+            50,
+            characterAnimations.rule(Predicate.MovingRight)
+            )
+            characterAnimations.loopFrames(
+            groundBuggers,
+            crawlerLeft,
+            50,
+            characterAnimations.rule(Predicate.MovingLeft)
+            )
+        }
     }
 }
 scene.onOverlapTile(SpriteKind.Player, assets.tile`myTile13`, function (sprite, location) {
@@ -675,6 +706,9 @@ sprites.onDestroyed(SpriteKind.showCutscene, function (sprite) {
         poofs(EMORUSH, false, 20, 45)
     })
 })
+controller.menu.onEvent(ControllerButtonEvent.Pressed, function () {
+	
+})
 function poofs (sprite: Sprite, expoldeTrue: boolean, amount: number, distance: number) {
     for (let index = 0; index < amount; index++) {
         timer.after(randint(0, 200), function () {
@@ -770,8 +804,12 @@ let health = 0
 let timeFromStart = 0
 let runningUp = false
 let revving = false
+let crawlerLeftIced: Image[] = []
+let crawlerRightIced: Image[] = []
 let crawlerLeft: Image[] = []
 let crawlerRight: Image[] = []
+let LookLeft: Image[] = []
+let LookRight: Image[] = []
 let revLeft: Image[] = []
 let revRight: Image[] = []
 let crouchLeft: Image[] = []
@@ -911,6 +949,12 @@ game.onUpdate(function () {
                             characterAnimations.setCharacterState(playerCharacter, characterAnimations.rule(Predicate.MovingDown, Predicate.FacingRight))
                         } else {
                             characterAnimations.setCharacterState(playerCharacter, characterAnimations.rule(Predicate.MovingDown, Predicate.FacingLeft))
+                        }
+                    } else if (controller.up.isPressed() && revving == false) {
+                        if (direction == 1) {
+                            characterAnimations.setCharacterState(playerCharacter, characterAnimations.rule(Predicate.NotMoving, Predicate.FacingUp, Predicate.FacingRight))
+                        } else {
+                            characterAnimations.setCharacterState(playerCharacter, characterAnimations.rule(Predicate.NotMoving, Predicate.FacingUp, Predicate.FacingLeft))
                         }
                     } else {
                         if (direction == 1) {
